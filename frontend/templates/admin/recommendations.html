@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import risk, rec_status %}
+{% block title %}Manage recommendations – Swadhyaya{% endblock %}
+{% block content %}
+{% macro action(endpoint, rec, label, style, question) %}
+<form method="POST" action="{{ url_for(endpoint, rec_id=rec.id) }}" onsubmit="return confirm(this.dataset.question)" data-question="{{ question }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button type="submit" class="btn btn-sm {{ style }}">{{ label }}</button>
+</form>
+{% endmacro %}
+<div class="container page">
+    <div class="page-head">
+        <h1>Recommendations</h1>
+        <a href="{{ url_for('admin.new_recommendation') }}" class="btn btn-primary">New recommendation</a>
+    </div>
+    <div class="panel">
+        {% if recommendations %}
+        <div class="table-responsive">
+            <table class="table">
+                <thead><tr><th>Stock</th><th>Status</th><th class="num">Stop-loss</th><th class="num">Entry</th><th class="num">Target</th><th class="num">Trailing</th><th>Risk</th><th>Published</th><th>Valid until</th><th>Actions</th></tr></thead>
+                <tbody>
+                {% for rec in recommendations %}
+                <tr>
+                    <td><strong>{{ rec.symbol }}</strong> <span class="muted">{{ rec.exchange }}</span>{% if rec.external_id %}<br><span class="muted">From API: {{ rec.external_id }}</span>{% endif %}</td>
+                    <td>{{ rec_status(rec.status) }}</td>
+                    <td class="num stop">{{ rec.stop_loss|inr }}</td>
+                    <td class="num">{{ rec.entry_price|inr }}</td>
+                    <td class="num gain">{{ rec.target_price|inr }}</td>
+                    <td class="num">{{ '%g'|format(rec.trailing_stop_pct) }}%</td>
+                    <td>{{ risk(rec.risk_category) }}</td>
+                    <td class="text-nowrap">{{ rec.publish_date|ist }}</td>
+                    <td class="text-nowrap">{{ rec.expiry_date.strftime('%d %b %Y') if rec.expiry_date else '—' }}</td>
+                    <td>
+                        <div class="d-flex gap-2">
+                        {% if rec.status.value == 'draft' %}
+                        {{ action('admin.publish_recommendation', rec, 'Publish', 'btn-primary', 'Publish ' ~ rec.symbol ~ '? It will be bought with real money for everyone with auto-trading on, at the next 9:15 am run.') }}
+                        <a href="{{ url_for('admin.edit_recommendation', rec_id=rec.id) }}" class="btn btn-sm btn-quiet">Edit</a>
+                        {{ action('admin.delete_recommendation', rec, 'Delete', 'btn-stop', 'Delete the ' ~ rec.symbol ~ ' draft?') }}
+                        {% elif rec.status.value == 'published' %}
+                        {{ action('admin.cancel_recommendation', rec, 'Cancel', 'btn-stop', 'Cancel ' ~ rec.symbol ~ '? No new trades will be placed for it. Open trades stay open.') }}
+                        {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty"><strong>No recommendations yet</strong><p>Create one here, or send one through the API. Both start as drafts.</p></div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block title %}Manage users – Swadhyaya{% endblock %}
+{% block content %}
+<div class="container page">
+    <div class="page-head"><div><h1>Users</h1><p>Set capital and a percentage to limit what each person spends per trade. Leave both blank for 1 share per trade.</p></div></div>
+    <div class="panel">
+        <div class="table-responsive">
+            <table class="table">
+                <thead><tr><th>User</th><th>Auto-trading</th><th>Limit per trade</th><th>Joined</th><th>Account</th></tr></thead>
+                <tbody>
+                {% for user in users %}
+                <tr>
+                    <td><strong>{{ user.username }}</strong>{% if user.role.value != 'user' %} <span class="tag">{{ user.role.value|title }}</span>{% endif %}<br><span class="muted">{{ user.email }}</span></td>
+                    <td><span class="tag {{ 'tag-good' if user.auto_trading_enabled }}">{{ 'On' if user.auto_trading_enabled else 'Off' }}</span></td>
+                    <td>
+                        <form method="POST" action="{{ url_for('admin.update_allocation', user_id=user.id) }}" class="d-flex align-items-center gap-2">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <span>₹</span><input type="number" name="trading_capital" class="form-control form-control-sm" style="width: 8.5rem" min="1" step="0.01" placeholder="Capital" aria-label="Capital in rupees for {{ user.username }}" value="{{ user.trading_capital if user.trading_capital is not none }}">
+                            <input type="number" name="max_trade_pct" class="form-control form-control-sm" style="width: 5.5rem" min="0.01" max="100" step="0.01" placeholder="%" aria-label="Percent of capital per trade for {{ user.username }}" value="{{ user.max_trade_pct if user.max_trade_pct is not none }}"><span>%</span>
+                            <button type="submit" class="btn btn-sm btn-quiet">Save</button>
+                        </form>
+                        <div class="muted mt-1">{% if user.max_trade_amount is not none %}Max {{ user.max_trade_amount|inr }} per trade{% else %}1 share per trade{% endif %}</div>
+                    </td>
+                    <td class="text-nowrap">{{ user.created_at|ist }}</td>
+                    <td>
+                        {% if user.id == current_user.id %}<span class="muted">You</span>{% else %}
+                        <form method="POST" action="{{ url_for('admin.toggle_user', user_id=user.id) }}" class="d-flex align-items-center gap-2">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <span class="tag {{ 'tag-good' if user.is_active else 'tag-bad' }}">{{ 'Active' if user.is_active else 'Inactive' }}</span>
+                            <button type="submit" class="btn btn-sm {{ 'btn-stop' if user.is_active else 'btn-quiet' }}">{{ 'Deactivate' if user.is_active else 'Activate' }}</button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

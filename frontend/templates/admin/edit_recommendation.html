@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Edit {{ rec.symbol }} – Swadhyaya{% endblock %}
+{% block content %}
+<div class="container page">
+    <div class="medium">
+        <div class="page-head"><h1>Edit {{ rec.symbol }}</h1></div>
+        {% include 'admin/_recommendation_form.html' %}
+    </div>
+</div>
+{% endblock %}

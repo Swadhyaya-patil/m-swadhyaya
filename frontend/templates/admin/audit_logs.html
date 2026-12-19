@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}Audit log – Swadhyaya{% endblock %}
+{% block content %}
+<div class="container page">
+    <div class="page-head"><div><h1>Audit log</h1><p>The latest 200 events, newest first</p></div></div>
+    <div class="panel">
+        <div class="table-responsive">
+            <table class="table">
+                <thead><tr><th>Time (IST)</th><th>Action</th><th>User ID</th><th>About</th><th>Details</th><th>IP address</th></tr></thead>
+                <tbody>
+                {% for log in logs %}
+                <tr>
+                    <td class="text-nowrap">{{ log.created_at|ist('%d %b %Y, %H:%M:%S') }}</td>
+                    <td>{{ log.action|replace('_', ' ')|capitalize }}</td>
+                    <td>{{ log.user_id or '—' }}</td>
+                    <td class="text-nowrap">{{ log.entity_type or '—' }} {{ log.entity_id or '' }}</td>
+                    <td class="muted">{% for key, value in (log.details or {}).items() %}{% if key != 'message' %}{{ key|replace('_', ' ')|capitalize }}: {% endif %}{{ value if value is not none else 'not set' }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
+                    <td class="muted">{{ log.ip_address or '—' }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="muted">Nothing has happened yet</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

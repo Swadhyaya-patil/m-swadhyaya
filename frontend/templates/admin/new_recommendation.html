@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block title %}New recommendation – Swadhyaya{% endblock %}
+{% block content %}
+<div class="container page">
+    <div class="medium">
+        <div class="page-head"><div><h1>New recommendation</h1><p>Saved as a draft. Nothing is bought until you publish it.</p></div></div>
+        {% set rec = none %}
+        {% include 'admin/_recommendation_form.html' %}
+    </div>
+</div>
+{% endblock %}

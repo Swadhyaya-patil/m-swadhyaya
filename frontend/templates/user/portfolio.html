@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% block title %}Portfolio – Swadhyaya{% endblock %}
+{% block content %}
+<div class="container page">
+    <div class="page-head">
+        <div>
+            <h1>Portfolio</h1>
+            {% if snapshot %}<p>Last analysed {{ snapshot.created_at|ist('%d %b %Y, %H:%M') }}</p>{% endif %}
+        </div>
+        <button class="btn btn-primary" id="analyzeBtn" type="button">Analyse my portfolio</button>
+    </div>
+    <div id="analysisResult" role="status"></div>
+
+    {% if snapshot %}
+    <dl class="figures">
+        <div><dt>Current value</dt><dd>{{ (snapshot.total_value or 0)|inr(0) }}</dd></div>
+        <div><dt>Invested</dt><dd>{{ (snapshot.invested_value or 0)|inr(0) }}</dd></div>
+        <div><dt>Profit or loss</dt><dd class="{{ 'gain' if (snapshot.pnl or 0) >= 0 else 'loss' }}">{{ (snapshot.pnl or 0)|inr(0, signed=true) }}</dd></div>
+        <div><dt>Return</dt><dd class="{{ 'gain' if (snapshot.pnl_pct or 0) >= 0 else 'loss' }}">{{ ('%+.2f'|format(snapshot.pnl_pct or 0))|replace('-', '−') }}%</dd></div>
+    </dl>
+    {% set analysis = snapshot.analysis_json or {} %}
+    <div class="row g-4">
+        {% if analysis.sector_exposure %}
+        <div class="col-lg-6">
+            <section class="panel">
+                <div class="panel-head"><h2>By sector</h2></div>
+                <div class="panel-body">
+                    {% for sector, pct in analysis.sector_exposure.items() %}
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between"><span>{{ sector }}</span><strong>{{ pct }}%</strong></div>
+                        <div class="bar" aria-hidden="true"><span style="width: {{ pct }}%"></span></div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+        </div>
+        {% endif %}
+        {% if analysis.recommendations %}
+        <div class="col-lg-6">
+            <section class="panel">
+                <div class="panel-head"><h2>Suggestions</h2></div>
+                <ul class="steps">{% for suggestion in analysis.recommendations %}<li>{{ suggestion }}</li>{% endfor %}</ul>
+            </section>
+        </div>
+        {% endif %}
+    </div>
+    {% else %}
+    <div class="panel empty">
+        <strong>No analysis yet</strong>
+        <p><a href="{{ url_for('user.connect_broker') }}">Connect your broker</a>, then choose “Analyse my portfolio” to see your holdings by sector.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const analyzeBtn = document.getElementById('analyzeBtn');
+function showResult(kind, text) {
+    const box = document.createElement('div');
+    box.className = `alert alert-${kind}`;
+    box.textContent = text;
+    document.getElementById('analysisResult').replaceChildren(box);
+}
+analyzeBtn.addEventListener('click', async () => {
+    const label = analyzeBtn.textContent;
+    analyzeBtn.disabled = true;
+    analyzeBtn.textContent = 'Analysing…';
+    try {
+        const resp = await fetch('{{ url_for("api.analyze_portfolio_api") }}', {
+            method: 'POST', headers: { 'X-CSRFToken': '{{ csrf_token() }}' }
+        });
+        if (resp.status === 429) {
+            showResult('warning', 'You have run the analysis too many times. Try again in an hour.');
+        } else {
+            const data = await resp.json();
+            if (!data.error) { location.reload(); return; }
+            showResult('danger', data.error);
+        }
+    } catch (e) {
+        showResult('danger', 'The analysis did not finish. Check your connection and try again.');
+    }
+    analyzeBtn.disabled = false;
+    analyzeBtn.textContent = label;
+});
+</script>
+{% endblock %}

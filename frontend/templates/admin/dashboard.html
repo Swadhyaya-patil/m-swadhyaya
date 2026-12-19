@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}Admin overview – Swadhyaya{% endblock %}
+{% block content %}
+<div class="container page">
+    <div class="page-head">
+        <h1>Overview</h1>
+        <a href="{{ url_for('admin.new_recommendation') }}" class="btn btn-primary">New recommendation</a>
+    </div>
+
+    {% if stats.draft_recommendations %}
+    <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2">
+        {{ stats.draft_recommendations }} draft recommendation{{ 's' if stats.draft_recommendations != 1 }} waiting for review
+        <a class="btn btn-sm btn-quiet" href="{{ url_for('admin.recommendations') }}">Review drafts</a>
+    </div>
+    {% endif %}
+
+    <dl class="figures">
+        <div><dt>Users</dt><dd>{{ stats.total_users }}</dd></div>
+        <div><dt>With auto-trading on</dt><dd>{{ stats.auto_trading_users }}</dd></div>
+        <div><dt>Published now</dt><dd>{{ stats.published_recommendations }}</dd></div>
+        <div><dt>Orders placed</dt><dd>{{ stats.total_orders }}</dd></div>
+    </dl>
+
+    <section class="panel">
+        <div class="panel-head"><h2>Recent activity</h2><a href="{{ url_for('admin.audit_logs') }}">Full audit log</a></div>
+        <div class="table-responsive">
+            <table class="table">
+                <thead><tr><th>Time (IST)</th><th>Action</th><th>User ID</th><th>Details</th></tr></thead>
+                <tbody>
+                {% for log in recent_logs %}
+                <tr>
+                    <td class="text-nowrap">{{ log.created_at|ist('%d %b, %H:%M') }}</td>
+                    <td>{{ log.action|replace('_', ' ')|capitalize }}</td>
+                    <td>{{ log.user_id or '—' }}</td>
+                    <td class="muted">{{ (log.details or {}).message or '' }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4" class="muted">Nothing has happened yet</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{% endblock %}

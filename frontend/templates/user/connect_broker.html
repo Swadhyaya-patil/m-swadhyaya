@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}Connect broker – Swadhyaya{% endblock %}
+{% block content %}
+<div class="container page">
+    <div class="narrow">
+        <p class="mb-2"><a href="{{ url_for('user.settings') }}">Back to Settings</a></p>
+        <h1 class="mb-2">Connect your broker</h1>
+        <p class="muted mb-4">We log in once to check these details, then use them to place your trades. They are encrypted before they are saved.</p>
+        <form method="POST" action="{{ url_for('user.connect_broker') }}" class="panel panel-body">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="mb-3">
+                <label class="form-label" for="broker_name">Broker</label>
+                <select name="broker_name" id="broker_name" class="form-select">
+                    {% for broker in brokers %}<option value="{{ broker }}">{{ broker|title|replace('Angelone', 'AngelOne') }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="client_id">Client ID</label>
+                <input type="text" name="client_id" id="client_id" class="form-control" autocomplete="off" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="api_key">API key</label>
+                <input type="password" name="api_key" id="api_key" class="form-control" autocomplete="off" required>
+                <div class="form-text">From your broker’s developer dashboard</div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="password">Trading password or PIN</label>
+                <input type="password" name="password" id="password" class="form-control" autocomplete="off" required>
+            </div>
+            <div class="mb-4">
+                <label class="form-label" for="totp_secret">TOTP secret</label>
+                <input type="password" name="totp_secret" id="totp_secret" class="form-control" autocomplete="off">
+                <div class="form-text">Needed for AngelOne. This is the long setup key, not the 6-digit code.</div>
+            </div>
+            <button type="submit" class="btn btn-primary w-100">Connect broker</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

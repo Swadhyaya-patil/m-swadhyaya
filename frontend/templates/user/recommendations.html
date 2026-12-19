@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import rail, risk %}
+{% block title %}Recommendations – Swadhyaya{% endblock %}
+{% block content %}
+<div class="container page">
+    <div class="page-head"><h1>Recommendations</h1></div>
+    <div class="panel">
+        {% for rec in recommendations %}
+        <article class="call call-grid">
+            <div>
+                <div class="call-head justify-content-start"><h2 class="m-0">{{ rec.symbol }}</h2><span class="muted">{{ rec.exchange }}</span>{{ risk(rec.risk_category) }}</div>
+                <p class="muted mt-1 mb-2">Published {{ rec.publish_date|ist }}{% if rec.expiry_date %}, valid until {{ rec.expiry_date.strftime('%d %b %Y') }}{% endif %}</p>
+                {% if rec.reasoning %}
+                {% if rec.reasoning|length > 180 %}
+                <details><summary>{{ rec.reasoning[:150]|trim }}… <span class="text-decoration-underline">Read more</span></summary><p class="mt-2 mb-0">{{ rec.reasoning }}</p></details>
+                {% else %}<p class="mb-0">{{ rec.reasoning }}</p>{% endif %}
+                {% endif %}
+            </div>
+            <div>
+                {{ rail(rec.stop_loss, rec.entry_price, rec.target_price) }}
+                <p class="muted mt-2 mb-0">The stop-loss then trails {{ '%g'|format(rec.trailing_stop_pct) }}% below the highest price.</p>
+            </div>
+        </article>
+        {% else %}
+        <div class="empty"><strong>Nothing published right now</strong><p>New recommendations appear here, and on Telegram if you have joined the group.</p></div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+{% block title %}Swadhyaya: trades with a stop-loss that follows the price{% endblock %}
+{% block content %}
+<section class="home-hero">
+    <div class="container">
+        <div class="row g-5 align-items-center">
+            <div class="col-lg-5">
+                <h1>A stop-loss that climbs with the price</h1>
+                <p class="my-4">Swadhyaya buys recommended NSE and BSE stocks through your own broker account, then raises the stop-loss as each stock rises. It never lowers it.</p>
+                <div class="d-flex flex-wrap gap-3">
+                    <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-lg">Create account</a>
+                    <a href="#day" class="btn btn-quiet btn-lg">See a trading day</a>
+                </div>
+            </div>
+            <div class="col-lg-7 demo">
+                <svg viewBox="0 0 640 300" role="img" aria-label="Chart of an example share price with a stop-loss line stepping up beneath it">
+                    <g class="reveal">
+                        <path class="price after" id="after"/>
+                        <path class="price" id="price"/>
+                        <path class="trail" id="trail"/>
+                        <circle class="exit" id="exit" r="9"/>
+                        <text id="exitLabel" text-anchor="end">Sold</text>
+                    </g>
+                </svg>
+                <label for="pct"><span>Trailing stop-loss</span><span id="pctText">5%</span></label>
+                <input type="range" id="pct" min="1" max="15" value="5">
+                <output id="result" for="pct"></output>
+                <small>Example with made-up prices. In a fast fall, the real selling price can be lower than the stop-loss.</small>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="home-section" id="day">
+    <div class="container">
+        <h2>What happens on a trading day</h2>
+        <ol class="day">
+            <li><time>9:15 am</time><p>Published recommendations are bought through your broker, within your limit per trade.</p></li>
+            <li><time>After buying</time><p>A stop-loss order goes to the exchange as soon as your buy is confirmed.</p></li>
+            <li><time>Every 5 minutes</time><p>If the price has reached a new high, the stop-loss moves up behind it.</p></li>
+            <li><time>6:00 pm</time><p>Orders are checked against your broker’s records, and sold trades show their profit or loss.</p></li>
+        </ol>
+    </div>
+</section>
+
+<section class="home-section">
+    <div class="container">
+        <h2>You stay in control</h2>
+        <div class="row g-4">
+            <div class="col-md-4"><h3>Your broker, your shares</h3><p class="muted">Shares and money stay in your own AngelOne account. Your login details are encrypted before they are saved.</p></div>
+            <div class="col-md-4"><h3>A limit on every trade</h3><p class="muted">Each trade uses no more than a set share of your capital. Until a limit is set, every trade is for one share.</p></div>
+            <div class="col-md-4"><h3>One switch to pause</h3><p class="muted">Turn off auto-trading at any time to stop new buys. Trades you already hold keep their stop-loss.</p></div>
+        </div>
+    </div>
+</section>
+
+<section class="home-section" id="pricing">
+    <div class="container">
+        <h2>Plans</h2>
+        <div class="row g-4">
+            {% for name, price, summary, items, main in [
+                ('Starter', '₹999', 'Recommendations you act on yourself.', ['3 recommendations a month', 'Telegram alerts'], false),
+                ('Pro', '₹2,499', 'Trades placed and protected for you.', ['Unlimited recommendations', 'Auto-trading', 'Trailing stop-loss', 'Portfolio analysis', 'Priority support'], true),
+                ('Elite', '₹4,999', 'For larger or multiple accounts.', ['Everything in Pro', 'Multiple broker accounts', 'Custom risk profiles', 'Dedicated account manager'], false)] %}
+            <div class="col-md-4">
+                <div class="panel plan {{ 'plan-main' if main }}">
+                    <h3>{{ name }}</h3>
+                    <div class="cost">{{ price }} <small>a month</small></div>
+                    <p class="muted mt-2 mb-0">{{ summary }}</p>
+                    <ul>{% for item in items %}<li>{{ item }}</li>{% endfor %}</ul>
+                    {% if name == 'Elite' %}<a href="#contact" class="btn btn-quiet">Contact us</a>
+                    {% else %}<a href="{{ url_for('auth.register') }}" class="btn {{ 'btn-primary' if main else 'btn-quiet' }}">Create account</a>{% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<section class="home-section" id="contact">
+    <div class="container">
+        <div class="row g-5">
+            <div class="col-lg-7">
+                <h2>Know the risk</h2>
+                <p>Trading shares involves substantial risk, and you can lose money. Recommendations are for information only and do not guarantee returns. Consult a SEBI-registered investment adviser before you invest.</p>
+            </div>
+            <div class="col-lg-5">
+                <h2>Contact</h2>
+                <p><a href="mailto:support@swadhyaya.in">support@swadhyaya.in</a><br>
+                <a href="https://t.me/swadhyaya_trading" rel="noopener">t.me/swadhyaya_trading</a> on Telegram<br>
+                Monday to Friday, 9 am to 6 pm IST</p>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(() => {
+    const prices = [100,102,101,104,107,105.5,109,113,111,115,119,116.5,121,126,124,128,125,121,117,112,108];
+    const $ = id => document.getElementById(id);
+    const x = i => 10 + i * 30.5, y = p => 285 - (p - 84) * 6;
+    const line = pts => pts.map(([a, b], i) => `${i ? 'L' : 'M'}${a},${b}`).join('');
+
+    function draw() {
+        const pct = +$('pct').value;
+        let high = 0, stop = 0, sold = prices.length - 1;
+        const trail = [];
+        for (let i = 0; i < prices.length; i++) {
+            if (i && prices[i] <= stop) { sold = i; trail.push([x(i), y(stop)]); break; }
+            if (i) trail.push([x(i), y(stop)]);
+            high = Math.max(high, prices[i]);
+            stop = high * (1 - pct / 100);
+            trail.push([x(i), y(stop)]);
+        }
+        const points = prices.map((p, i) => [x(i), y(p)]);
+        // The price crosses the stop-loss between two points: end the line exactly there
+        const t = (prices[sold - 1] - stop) / (prices[sold - 1] - prices[sold]);
+        const cross = [x(sold - 1 + t), y(stop)];
+        trail[trail.length - 1] = cross;
+        $('price').setAttribute('d', line([...points.slice(0, sold), cross]));
+        $('after').setAttribute('d', line([cross, ...points.slice(sold)]));
+        $('trail').setAttribute('d', line(trail));
+        $('exit').setAttribute('cx', cross[0]); $('exit').setAttribute('cy', cross[1]);
+        $('exitLabel').setAttribute('x', cross[0] + 8); $('exitLabel').setAttribute('y', cross[1] + 34);
+        $('exitLabel').textContent = `Sold at ₹${stop.toFixed(2)}`;
+        $('pctText').textContent = pct + '%';
+        const gain = stop - 100;
+        $('result').textContent = `Bought at ₹100. The price reached ₹${high}, and the stop-loss sold at ₹${stop.toFixed(2)}, ` +
+            `a ${gain >= 0 ? 'gain' : 'loss'} of ${Math.abs(gain).toFixed(1)}%.`;
+    }
+    $('pct').addEventListener('input', draw);
+    draw();
+})();
+</script>
+{% endblock %}
